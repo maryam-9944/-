@@ -1,0 +1,8 @@
+{
+  "name": "بوابة لُباب الرقمية | Lubab Digital Portal",
+  "description": "بوابتك الرقمية الموحدة لمنصات مدرسة لبابة بنت الحارث",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

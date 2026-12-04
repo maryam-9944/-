@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+:root {
+  --hub-primary: #0f2547;
+  --hub-secondary: #1d4ed8;
+  --hub-accent: #0d9488;
+}
+
+@layer base {
+  html {
+    direction: rtl;
+    scroll-behavior: smooth;
+    font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  }
+
+  .font-tabular {
+    font-family: "IBM Plex Mono", "IBM Plex Sans Arabic", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.text-balance-heading {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

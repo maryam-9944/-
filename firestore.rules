@@ -1,0 +1,382 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'am.braah888@gmail.com';
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isVerified() && userDocExists() && currentUserData().role == 'admin');
+    }
+
+    function isEditorOrAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() && userDocExists() && (
+          currentUserData().role == 'admin' || currentUserData().role == 'editor'
+        )
+      );
+    }
+
+    function canReviewSubmissions() {
+      return isAdmin() || (
+        isVerified() && userDocExists() &&
+        currentUserData().role == 'editor' &&
+        currentUserData().canReviewSubmissions == true
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidSection(data) {
+      return data.keys().hasAll(['name', 'slug', 'description', 'iconName', 'order', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'description', 'iconName', 'order', 'isActive', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.description is string && data.description.size() <= 350
+        && data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 50
+        && data.order is int && data.order >= 0 && data.order <= 10000
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'sectionId', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'sectionId', 'order', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.sectionId is string && data.sectionId.size() >= 1 && data.sectionId.size() <= 128 && data.sectionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.order is int && data.order >= 0 && data.order <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlatform(data) {
+      return data.keys().hasAll([
+          'name', 'url', 'description', 'logoUrl', 'sectionId', 'sectionName',
+          'categoryId', 'categoryName', 'subject', 'serviceType', 'targetAudience',
+          'responsibleName', 'status', 'isFeatured', 'isNew', 'isDemo',
+          'order', 'visitCount', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'url', 'description', 'logoUrl', 'sectionId', 'sectionName',
+          'categoryId', 'categoryName', 'subject', 'serviceType', 'targetAudience',
+          'responsibleName', 'status', 'isFeatured', 'isNew', 'isDemo',
+          'order', 'visitCount', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.url is string && data.url.size() >= 8 && data.url.size() <= 500 && data.url.matches('^https?://.+')
+        && data.description is string && data.description.size() >= 4 && data.description.size() <= 600
+        && data.logoUrl is string && data.logoUrl.size() <= 1000
+        && data.sectionId is string && data.sectionId.size() >= 1 && data.sectionId.size() <= 128 && data.sectionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 120
+        && data.categoryId is string && data.categoryId.size() <= 128
+        && data.categoryName is string && data.categoryName.size() <= 120
+        && data.subject is string && data.subject.size() <= 120
+        && data.serviceType is string && data.serviceType.size() <= 100
+        && data.targetAudience in ['teachers', 'students', 'parents', 'all']
+        && data.responsibleName is string && data.responsibleName.size() <= 120
+        && data.status in ['published', 'hidden', 'pending']
+        && data.isFeatured is bool
+        && data.isNew is bool
+        && data.isDemo is bool
+        && data.order is int && data.order >= 0 && data.order <= 100000
+        && data.visitCount is int && data.visitCount >= 0
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'teacherUid', 'teacherName', 'teacherEmail', 'platformName', 'url',
+          'description', 'sectionId', 'sectionName', 'specialty', 'targetAudience',
+          'logoUrl', 'status', 'reviewNote', 'reviewedBy', 'publishedPlatformId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'teacherUid', 'teacherName', 'teacherEmail', 'platformName', 'url',
+          'description', 'sectionId', 'sectionName', 'specialty', 'targetAudience',
+          'logoUrl', 'status', 'reviewNote', 'reviewedBy', 'publishedPlatformId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.teacherUid is string && data.teacherUid.size() >= 1 && data.teacherUid.size() <= 128 && data.teacherUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.teacherName is string && data.teacherName.size() >= 2 && data.teacherName.size() <= 120
+        && data.teacherEmail is string && data.teacherEmail.size() >= 3 && data.teacherEmail.size() <= 200
+        && data.platformName is string && data.platformName.size() >= 2 && data.platformName.size() <= 140
+        && data.url is string && data.url.size() >= 8 && data.url.size() <= 500 && data.url.matches('^https?://.+')
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 600
+        && data.sectionId is string && data.sectionId.size() >= 1 && data.sectionId.size() <= 128 && data.sectionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 120
+        && data.specialty is string && data.specialty.size() >= 1 && data.specialty.size() <= 120
+        && data.targetAudience in ['teachers', 'students', 'parents', 'all']
+        && data.logoUrl is string && data.logoUrl.size() <= 1000
+        && data.status in ['pending', 'approved', 'rejected', 'needs_revision']
+        && data.reviewNote is string && data.reviewNote.size() <= 500
+        && data.reviewedBy is string && data.reviewedBy.size() <= 128
+        && data.publishedPlatformId is string && data.publishedPlatformId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoUrl', 'role', 'canReviewSubmissions', 'department', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'role', 'canReviewSubmissions', 'department', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.photoUrl is string && data.photoUrl.size() <= 1000
+        && data.role in ['teacher', 'editor', 'admin']
+        && data.canReviewSubmissions is bool
+        && data.department is string && data.department.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavorite(data) {
+      return data.keys().hasAll(['userId', 'platformId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'platformId', 'createdAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.platformId is string && data.platformId.size() >= 1 && data.platformId.size() <= 128 && data.platformId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'schoolName', 'platformName', 'englishName', 'tagline', 'welcomeTitle', 'welcomeSubtitle',
+          'logoUrl', 'platformLogoUrl', 'primaryColor', 'secondaryColor', 'accentColor',
+          'contactEmail', 'contactPhone', 'location',
+          'twitterUrl', 'instagramUrl', 'youtubeUrl', 'footerText', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schoolName', 'platformName', 'englishName', 'tagline', 'welcomeTitle', 'welcomeSubtitle',
+          'logoUrl', 'platformLogoUrl', 'primaryColor', 'secondaryColor', 'accentColor',
+          'contactEmail', 'contactPhone', 'location',
+          'twitterUrl', 'instagramUrl', 'youtubeUrl', 'footerText', 'updatedAt'
+        ])
+        && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 140
+        && data.platformName is string && data.platformName.size() >= 1 && data.platformName.size() <= 60
+        && data.englishName is string && data.englishName.size() >= 2 && data.englishName.size() <= 140
+        && data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 180
+        && data.welcomeTitle is string && data.welcomeTitle.size() >= 2 && data.welcomeTitle.size() <= 200
+        && data.welcomeSubtitle is string && data.welcomeSubtitle.size() >= 2 && data.welcomeSubtitle.size() <= 350
+        && data.logoUrl is string && data.logoUrl.size() <= 1000
+        && data.platformLogoUrl is string && data.platformLogoUrl.size() <= 1000
+        && data.primaryColor is string && data.primaryColor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.secondaryColor is string && data.secondaryColor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.accentColor is string && data.accentColor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.contactEmail is string && data.contactEmail.size() <= 200
+        && data.contactPhone is string && data.contactPhone.size() <= 60
+        && data.location is string && data.location.size() <= 200
+        && data.twitterUrl is string && data.twitterUrl.size() <= 300
+        && data.instagramUrl is string && data.instagramUrl.size() <= 300
+        && data.youtubeUrl is string && data.youtubeUrl.size() <= 300
+        && data.footerText is string && data.footerText.size() >= 2 && data.footerText.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Match Blocks
+    match /sections/{sectionId} {
+      allow get: if isValidId(sectionId) && (existing().isActive == true || isEditorOrAdmin());
+      allow list: if existing().isActive == true || isBootstrappedAdmin();
+      allow create: if isValidId(sectionId)
+        && isAdmin()
+        && isValidSection(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(sectionId)
+        && isAdmin()
+        && isValidSection(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'iconName', 'order', 'isActive', 'updatedAt']);
+      allow delete: if isValidId(sectionId) && isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if existing().order >= 0 || isBootstrappedAdmin();
+      allow create: if isValidId(categoryId)
+        && isAdmin()
+        && isValidCategory(incoming())
+        && exists(/databases/$(database)/documents/sections/$(incoming().sectionId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId)
+        && isAdmin()
+        && isValidCategory(incoming())
+        && exists(/databases/$(database)/documents/sections/$(incoming().sectionId))
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sectionId', 'order', 'updatedAt']);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /platforms/{platformId} {
+      allow get: if isValidId(platformId) && (existing().status == 'published' || isEditorOrAdmin());
+      allow list: if existing().status == 'published' || (isVerified() && existing().createdBy == request.auth.uid) || isBootstrappedAdmin();
+      allow create: if isValidId(platformId)
+        && isEditorOrAdmin()
+        && isValidPlatform(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().visitCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/sections/$(incoming().sectionId));
+      allow update: if isValidId(platformId)
+        && isValidPlatform(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isEditorOrAdmin()
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'url', 'description', 'logoUrl', 'sectionId', 'sectionName',
+              'categoryId', 'categoryName', 'subject', 'serviceType', 'targetAudience',
+              'responsibleName', 'status', 'isFeatured', 'isNew', 'isDemo', 'order', 'updatedAt'
+            ]))
+          || (isVerified()
+            && existing().status == 'published'
+            && incoming().visitCount == existing().visitCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['visitCount']))
+        );
+      allow delete: if isValidId(platformId) && isAdmin();
+    }
+
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && (
+        (isVerified() && existing().teacherUid == request.auth.uid)
+        || isEditorOrAdmin()
+      );
+      allow list: if (isVerified() && existing().teacherUid == request.auth.uid) || isBootstrappedAdmin();
+      allow create: if isValidId(submissionId)
+        && isEditorOrAdmin()
+        && isValidSubmission(incoming())
+        && incoming().teacherUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().reviewNote == ''
+        && incoming().reviewedBy == ''
+        && incoming().publishedPlatformId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/sections/$(incoming().sectionId));
+      allow update: if isValidId(submissionId)
+        && isVerified()
+        && isValidSubmission(incoming())
+        && incoming().teacherUid == existing().teacherUid
+        && incoming().teacherEmail == existing().teacherEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Teacher revises submission when status was needs_revision
+          (existing().teacherUid == request.auth.uid
+            && existing().status == 'needs_revision'
+            && incoming().status == 'pending'
+            && incoming().reviewNote == existing().reviewNote
+            && incoming().reviewedBy == existing().reviewedBy
+            && incoming().publishedPlatformId == existing().publishedPlatformId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'teacherName', 'platformName', 'url', 'description', 'sectionId',
+              'sectionName', 'specialty', 'targetAudience', 'logoUrl', 'status', 'updatedAt'
+            ]))
+          // Action 2: Reviewer (Admin or permitted Editor) approves/rejects/requests revision
+          || (canReviewSubmissions()
+            && incoming().reviewedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reviewNote', 'reviewedBy', 'publishedPlatformId', 'updatedAt'
+            ]))
+        );
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().role == 'teacher' && incoming().canReviewSubmissions == false)
+          || (isBootstrappedAdmin() && incoming().role == 'admin' && incoming().canReviewSubmissions == true)
+        );
+      allow update: if isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates profile metadata (cannot touch role or review flag)
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().canReviewSubmissions == existing().canReviewSubmissions
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'department', 'updatedAt']))
+          // Action 2: Admin manages user role & review permission
+          || (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'canReviewSubmissions', 'department', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /favorites/{platformId} {
+        allow get: if isValidId(userId) && isValidId(platformId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(platformId)
+          && isOwner(userId)
+          && isValidFavorite(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().platformId == platformId
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(platformId) && isOwner(userId);
+      }
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'site';
+      allow create, update: if isValidId(settingId)
+        && settingId == 'site'
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+    }
+  }
+}

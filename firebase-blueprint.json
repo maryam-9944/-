@@ -1,0 +1,545 @@
+{
+  "entities": {
+    "Section": {
+      "title": "Section",
+      "description": "Main portal section representing a category of school digital platforms.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Arabic display title of the section"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "URL-safe identifier"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 350,
+          "description": "Short section summary"
+        },
+        "iconName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Lucide icon identifier"
+        },
+        "order": {
+          "type": "integer",
+          "description": "Display sort order"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the section is visible on the portal"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "slug", "description", "iconName", "order", "isActive", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Sub-category or academic specialization linked to a portal section.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "sectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "sectionId", "order", "createdAt", "updatedAt"]
+    },
+    "Platform": {
+      "title": "Platform",
+      "description": "A digital platform, tool, quiz, game, or school service listed in the hub.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "url": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https?://.+"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 600
+        },
+        "logoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "sectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sectionName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "serviceType": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "targetAudience": {
+          "type": "string",
+          "enum": ["teachers", "students", "parents", "all"]
+        },
+        "responsibleName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "hidden", "pending"]
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "isNew": {
+          "type": "boolean"
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "visitCount": {
+          "type": "integer"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "description",
+        "logoUrl",
+        "sectionId",
+        "sectionName",
+        "categoryId",
+        "categoryName",
+        "subject",
+        "serviceType",
+        "targetAudience",
+        "responsibleName",
+        "status",
+        "isFeatured",
+        "isNew",
+        "isDemo",
+        "order",
+        "visitCount",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Teacher-submitted platform proposal awaiting administrative review.",
+      "type": "object",
+      "properties": {
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "teacherEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "platformName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "url": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https?://.+"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "sectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sectionName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "specialty": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "targetAudience": {
+          "type": "string",
+          "enum": ["teachers", "students", "parents", "all"]
+        },
+        "logoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "needs_revision"]
+        },
+        "reviewNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "publishedPlatformId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "teacherUid",
+        "teacherName",
+        "teacherEmail",
+        "platformName",
+        "url",
+        "description",
+        "sectionId",
+        "sectionName",
+        "specialty",
+        "targetAudience",
+        "logoUrl",
+        "status",
+        "reviewNote",
+        "reviewedBy",
+        "publishedPlatformId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated user account and RBAC role record (owner or admin access only).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "role": {
+          "type": "string",
+          "enum": ["teacher", "editor", "admin"]
+        },
+        "canReviewSubmissions": {
+          "type": "boolean"
+        },
+        "department": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoUrl", "role", "canReviewSubmissions", "department", "createdAt", "updatedAt"]
+    },
+    "UserFavorite": {
+      "title": "UserFavorite",
+      "description": "Saved favorite platform reference for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "platformId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "platformId", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global school digital hub configuration, branding, colors, and contact links.",
+      "type": "object",
+      "properties": {
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "platformName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "englishName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "welcomeTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "welcomeSubtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 350
+        },
+        "logoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "platformLogoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "primaryColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "minLength": 7,
+          "maxLength": 7
+        },
+        "secondaryColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "minLength": 7,
+          "maxLength": 7
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "minLength": 7,
+          "maxLength": 7
+        },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "contactPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "location": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "twitterUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "instagramUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "footerText": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schoolName",
+        "platformName",
+        "englishName",
+        "tagline",
+        "welcomeTitle",
+        "welcomeSubtitle",
+        "logoUrl",
+        "platformLogoUrl",
+        "primaryColor",
+        "secondaryColor",
+        "accentColor",
+        "contactEmail",
+        "contactPhone",
+        "location",
+        "twitterUrl",
+        "instagramUrl",
+        "youtubeUrl",
+        "footerText",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/Section" },
+      "description": "Portal sections (10 default sections plus admin-managed custom sections)."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Sub-categories linked to portal sections."
+    },
+    "/platforms/{platformId}": {
+      "schema": { "$ref": "#/entities/Platform" },
+      "description": "Published, hidden, or pending digital platforms."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Teacher-submitted platform proposals for admin review."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Authenticated user profiles, roles, and permissions (PII isolated to owner and admin)."
+    },
+    "/users/{userId}/favorites/{platformId}": {
+      "schema": { "$ref": "#/entities/UserFavorite" },
+      "description": "User favorite platform bookmarks."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site configuration document (/settings/site)."
+    }
+  }
+}
